@@ -1,0 +1,25 @@
+Question 1: What do we refer to BST in 4319 ?
+British Summer Time
+Breadth Search Tree
+*Binary Search Tree
+None of above
+Question 2: Which class belongs to Java Swing?
+NumberFormatException
+String
+Graphics
+*None of above
+Question 3: What is the capital of France?
+*Paris
+London
+Berlin
+Rome
+Question 4: Which planet is known as the Red Planet?
+Earth
+Venus
+*Mars
+Jupiter
+Question 5: Recursion always needs a...?
+Loop
+*Base Case
+Queue
+Stack
