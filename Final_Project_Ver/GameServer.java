@@ -73,7 +73,10 @@ public class GameServer {
                 User user;
 
                 if (action.equals("LOGIN")) {
-                    user = userCRUD.getOrCreateUser(username);
+                    String password =
+                            (String) inputStream.readObject();
+
+                    user = userCRUD.getOrCreateUser(username, password);
 
                 } else if (action.equals("SCORE")) {
                     int score =

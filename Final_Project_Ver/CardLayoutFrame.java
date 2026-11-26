@@ -7,6 +7,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -51,6 +52,7 @@ public class CardLayoutFrame extends JFrame {
     private CardLayout cardLayout;
 
     private JTextField inputField;
+    private JPasswordField passField;
     private JComboBox<String> categoryBox;
 
     private String username = "";
@@ -245,16 +247,23 @@ public class CardLayoutFrame extends JFrame {
         inputField =
                 new JTextField(15);
 
+        passField =
+                new JPasswordField(15);
+
         usernameButton =
-                new JButton("Save the name");
+                new JButton("Ready!");
 
         styleButton(usernameButton);
 
         usernameButtonPanel.add(
                 new JLabel("Username:")
         );
-
         usernameButtonPanel.add(inputField);
+
+        usernameButtonPanel.add(
+                new JLabel("Password:")
+        );
+        usernameButtonPanel.add(passField);
         usernameButtonPanel.add(usernameButton);
 
         usernamePanel.add(
@@ -528,13 +537,37 @@ public class CardLayoutFrame extends JFrame {
             return false;
         }
 
+        String password =
+                new String(passField.getPassword());
+
+        if (password.length() < 6) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Password must be at least 6 characters."
+            );
+
+            return false;
+        }
+
         return true;
     }
 
     private boolean connectToServer() {
         try {
             currentUser =
-                    GameClient.login(username);
+                    GameClient.login(
+                            username,
+                            new String(passField.getPassword())
+                    );
+
+            if (currentUser == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Login failed. Check your username and password."
+                );
+
+                return false;
+            }
 
             scoreSubmitted = false;
 
@@ -735,18 +768,15 @@ public class CardLayoutFrame extends JFrame {
     }
 
     private void updateResultColor() {
-        double percentage =
-                (double) score / questionPair.size();
+        float gradMulti = (float)score / (float)questionPair.size();
 
-        int red =
-                (int) (255 * (1 - percentage));
+        int r = gradMulti < 0.5?
+                255 : (int)(310 - (110*gradMulti));
 
-        int green =
-                (int) (255 * percentage);
+        int g = gradMulti < 0.5?
+                (int)(200 + (110*gradMulti)) : 255;
 
-        resultPanel.setBackground(
-                new Color(red, green, 200)
-        );
+        resultPanel.setBackground(new Color(r, g,200));
     }
 
     private void saveScoreToServer() {
@@ -794,7 +824,7 @@ public class CardLayoutFrame extends JFrame {
                         + questionPair.size()
                         + "</center></html>"
         );
-
+        updateResultColor();
         cardLayout.show(cardPanel, "R");
     }
 
@@ -814,6 +844,7 @@ public class CardLayoutFrame extends JFrame {
         scoreSubmitted = false;
 
         inputField.setText("");
+        passField.setText("");
 
         if (categoryBox.getItemCount() > 0) {
             categoryBox.setSelectedIndex(0);
@@ -828,16 +859,12 @@ public class CardLayoutFrame extends JFrame {
             implements ActionListener {
 
         @Override
-        public void actionPerformed(
-                ActionEvent event
-        ) {
+        public void actionPerformed(ActionEvent event) {
             if (event.getSource() == startButton) {
                 cardLayout.show(cardPanel, "U");
 
-            } else if (
-                    event.getSource() == usernameButton
-            ) {
-                if (readUsername()) {
+            } else if (event.getSource() == usernameButton) {
+                if (readUsername() && connectToServer()) {
                     JOptionPane.showMessageDialog(
                             CardLayoutFrame.this,
                             "Welcome "
@@ -846,9 +873,7 @@ public class CardLayoutFrame extends JFrame {
                     );
                 }
 
-            } else if (
-                    event.getSource() == playButton
-            ) {
+            } else if (event.getSource() == playButton) {
                 if (!readUsername()) {
                     return;
                 }

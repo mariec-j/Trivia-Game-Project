@@ -13,12 +13,13 @@ public class GameClient {
 
     private static final int SERVER_PORT = 8081;
 
-    public static User login(String username)
+    public static User login(String username, String password)
             throws IOException, ClassNotFoundException {
 
         return sendRequest(
                 "LOGIN",
                 username,
+                password,
                 0
         );
     }
@@ -31,6 +32,7 @@ public class GameClient {
         return sendRequest(
                 "SCORE",
                 username,
+                null,
                 score
         );
     }
@@ -38,6 +40,7 @@ public class GameClient {
     private static User sendRequest(
             String action,
             String username,
+            String password,
             int score
     ) throws IOException, ClassNotFoundException {
 
@@ -58,7 +61,9 @@ public class GameClient {
                 outputStream.writeObject(action);
                 outputStream.writeObject(username);
 
-                if (action.equals("SCORE")) {
+                if (action.equals("LOGIN")) {
+                    outputStream.writeObject(password);
+                } else if (action.equals("SCORE")) {
                     outputStream.writeObject(score);
                 }
 
