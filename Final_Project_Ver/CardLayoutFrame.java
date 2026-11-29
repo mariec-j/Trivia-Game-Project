@@ -76,6 +76,9 @@ public class CardLayoutFrame extends JFrame {
     private Map<String, Path> categoryFiles =
             new LinkedHashMap<>();
 
+    // Password stuff
+    private int passAttempt = 0;
+
     // Instantiate QuestionsLoader
     private QuestionsLoader questionsLoader =
             new QuestionsLoader();
@@ -565,7 +568,11 @@ public class CardLayoutFrame extends JFrame {
                         this,
                         "Login failed. Check your username and password."
                 );
-
+                if(passAttempt==5) {
+                    JOptionPane.showMessageDialog(this,"Login failed too many times. Closing Game...");
+                    System.exit(0);
+                }
+                passAttempt++;
                 return false;
             }
 
@@ -877,7 +884,7 @@ public class CardLayoutFrame extends JFrame {
                 if (!readUsername()) {
                     return;
                 }
-
+                PassAttempt:
                 if (!connectToServer()) {
                     return;
                 }
