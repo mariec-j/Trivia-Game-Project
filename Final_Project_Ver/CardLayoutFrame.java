@@ -564,14 +564,18 @@ public class CardLayoutFrame extends JFrame {
                     );
 
             if (currentUser == null) {
+                if(passAttempt==5) {
+                    JOptionPane.showMessageDialog(this,
+                            "Login failed too many times. Closing Game...");
+                    passAttempt = 0; // Idk why but just in case i guess
+                    System.exit(0);
+                }
+
                 JOptionPane.showMessageDialog(
                         this,
                         "Login failed. Check your username and password."
                 );
-                if(passAttempt==5) {
-                    JOptionPane.showMessageDialog(this,"Login failed too many times. Closing Game...");
-                    System.exit(0);
-                }
+
                 passAttempt++;
                 return false;
             }
