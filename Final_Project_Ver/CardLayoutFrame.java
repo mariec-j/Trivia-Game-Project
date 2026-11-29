@@ -581,7 +581,7 @@ public class CardLayoutFrame extends JFrame {
             }
 
             scoreSubmitted = false;
-
+            passAttempt = 0;
             return true;
 
         } catch (IOException |

@@ -9,14 +9,14 @@ import java.util.NoSuchElementException;
 
 public class UserCRUD {
 
-    private static Connection connection;
+    private final Connection connection;
 
     public UserCRUD(Connection connection) {
         this.connection = connection;
     }
 
     // READ: Find a user by username.
-    public static User getUser(String username) throws NoSuchElementException {
+    public User getUser(String username) throws NoSuchElementException {
         String sql = "SELECT * FROM userdb.users WHERE username = ?";
         try {
             PreparedStatement selectStmt = connection.prepareStatement(sql);
@@ -39,7 +39,7 @@ public class UserCRUD {
     }
 
     // CREATE: Add a new user.
-    public static User addUser(String username, String password) {
+    public User addUser(String username, String password) {
         String sql = "INSERT INTO userdb.users(username, score, password) VALUES(?,?,?)";
         try {
             PreparedStatement preparedStatement =
@@ -55,7 +55,7 @@ public class UserCRUD {
             System.out.println("Error adding user: " + e.getMessage());
             e.printStackTrace();
         }
-        return new User("CANNOT EXIST???", 0);
+        return null;
     }
 
     // READ or CREATE: Log in the user, or create a new account.

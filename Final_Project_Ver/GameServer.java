@@ -10,49 +10,50 @@ import java.net.Socket;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 public class GameServer {
 
     private static final int PORT = 8081;
     private static final int QUEUE_LENGTH = 20;
+    private static final int THREAD_COUNT = 4;
 
     public static void main(String[] args) {
         System.out.println("Game server started.");
+        ExecutorService executor =
+                Executors.newFixedThreadPool(THREAD_COUNT);
 
-        try (Connection connection =
-                     DBConnection.getConnection();
-             ServerSocket serverSocket =
+        try (ServerSocket serverSocket =
                      new ServerSocket(PORT, QUEUE_LENGTH)) {
-
-            UserCRUD userCRUD =
-                    new UserCRUD(connection);
 
             System.out.println(
                     "Server listening on port: " + PORT
             );
 
             while (true) {
-                try (Socket socket =
-                             serverSocket.accept()) {
+                Socket socket = serverSocket.accept();
 
-                    System.out.println(
-                            "Client connected: " + socket
-                    );
+                System.out.println(
+                        "Client connected: " + socket
+                );
 
-                    handleClient(socket, userCRUD);
-                }
+                executor.execute(() -> handleClient(socket));
             }
 
-        } catch (IOException | SQLException e) {
+        } catch (IOException e) {
             e.printStackTrace();
+
+        } finally {
+            executor.shutdown();
         }
     }
 
-    private static void handleClient(
-            Socket socket,
-            UserCRUD userCRUD
-    ) throws IOException {
-
-        try (ObjectOutputStream outputStream =
+    private static void handleClient(Socket socket) {
+        try (socket;
+             Connection connection =
+                     DBConnection.getConnection();
+             ObjectOutputStream outputStream =
                      new ObjectOutputStream(
                              socket.getOutputStream()
                      )) {
@@ -63,6 +64,9 @@ public class GameServer {
                          new ObjectInputStream(
                                  socket.getInputStream()
                          )) {
+
+                UserCRUD userCRUD =
+                        new UserCRUD(connection);
 
                 String action =
                         (String) inputStream.readObject();
@@ -82,10 +86,7 @@ public class GameServer {
                     int score =
                             (Integer) inputStream.readObject();
 
-                    user = userCRUD.updateHighScore(
-                            username,
-                            score
-                    );
+                    user = userCRUD.updateHighScore(username, score);
 
                 } else {
                     user = new User(username, 0);
@@ -95,11 +96,9 @@ public class GameServer {
                 outputStream.flush();
             }
 
-        } catch (ClassNotFoundException | SQLException e) {
-            throw new IOException(
-                    "Could not process client request.",
-                    e
-            );
+        } catch (IOException | ClassNotFoundException | SQLException e) {
+            System.out.println("Could not process client request.");
+            e.printStackTrace();
         }
     }
 }
