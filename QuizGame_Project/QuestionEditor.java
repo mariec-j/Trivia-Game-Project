@@ -547,7 +547,7 @@ public class QuestionEditor extends JFrame {
         }
 
         JFileChooser fileChooser =
-                new JFileChooser();
+                new JFileChooser("src/QuizGame_Project/QUESTION_FOLDER");
 
         int result =
                 fileChooser.showSaveDialog(this);
