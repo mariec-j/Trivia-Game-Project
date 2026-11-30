@@ -1,4 +1,4 @@
-package Final_Project_Ver;
+package QuizGame_Project;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -70,14 +70,14 @@ public class CardLayoutFrame extends JFrame {
     private boolean questionAnswered;
     private boolean scoreSubmitted;
 
+    // Count failed password attempts.
+    private int passAttempt = 0;
+
     private List<List<String>> questionPair;
     private List<Integer> correctAnswers;
 
     private Map<String, Path> categoryFiles =
             new LinkedHashMap<>();
-
-    // Password stuff
-    private int passAttempt = 0;
 
     // Instantiate QuestionsLoader
     private QuestionsLoader questionsLoader =
@@ -92,7 +92,7 @@ public class CardLayoutFrame extends JFrame {
 
     // Declaring String for Text Files
     private final String QUESTION_FOLDER =
-            "src/Final_Project_Ver/QuestionFolder";
+            "src/QuizGame_Project/QUESTION_FOLDER";
 
     // Setting Colors
     private final Color BACKGROUND_COLOR =
@@ -261,11 +261,13 @@ public class CardLayoutFrame extends JFrame {
         usernameButtonPanel.add(
                 new JLabel("Username:")
         );
+
         usernameButtonPanel.add(inputField);
 
         usernameButtonPanel.add(
                 new JLabel("Password:")
         );
+
         usernameButtonPanel.add(passField);
         usernameButtonPanel.add(usernameButton);
 
@@ -564,10 +566,13 @@ public class CardLayoutFrame extends JFrame {
                     );
 
             if (currentUser == null) {
-                if(passAttempt==5) {
-                    JOptionPane.showMessageDialog(this,
-                            "Login failed too many times. Closing Game...");
-                    passAttempt = 0; // Idk why but just in case i guess
+                if (passAttempt == 5) {
+                    JOptionPane.showMessageDialog(
+                            this,
+                            "Login failed too many times. Closing Game..."
+                    );
+
+                    passAttempt = 0;
                     System.exit(0);
                 }
 
@@ -582,6 +587,7 @@ public class CardLayoutFrame extends JFrame {
 
             scoreSubmitted = false;
             passAttempt = 0;
+
             return true;
 
         } catch (IOException |
@@ -779,15 +785,18 @@ public class CardLayoutFrame extends JFrame {
     }
 
     private void updateResultColor() {
-        float gradMulti = (float)score / (float)questionPair.size();
+        double percentage =
+                (double) score / questionPair.size();
 
-        int r = gradMulti < 0.5?
-                255 : (int)(310 - (110*gradMulti));
+        int red =
+                (int) (255 * (1 - percentage));
 
-        int g = gradMulti < 0.5?
-                (int)(200 + (110*gradMulti)) : 255;
+        int green =
+                (int) (255 * percentage);
 
-        resultPanel.setBackground(new Color(r, g,200));
+        resultPanel.setBackground(
+                new Color(red, green, 200)
+        );
     }
 
     private void saveScoreToServer() {
@@ -835,7 +844,7 @@ public class CardLayoutFrame extends JFrame {
                         + questionPair.size()
                         + "</center></html>"
         );
-        updateResultColor();
+
         cardLayout.show(cardPanel, "R");
     }
 
@@ -870,11 +879,15 @@ public class CardLayoutFrame extends JFrame {
             implements ActionListener {
 
         @Override
-        public void actionPerformed(ActionEvent event) {
+        public void actionPerformed(
+                ActionEvent event
+        ) {
             if (event.getSource() == startButton) {
                 cardLayout.show(cardPanel, "U");
 
-            } else if (event.getSource() == usernameButton) {
+            } else if (
+                    event.getSource() == usernameButton
+            ) {
                 if (readUsername() && connectToServer()) {
                     JOptionPane.showMessageDialog(
                             CardLayoutFrame.this,
@@ -884,11 +897,13 @@ public class CardLayoutFrame extends JFrame {
                     );
                 }
 
-            } else if (event.getSource() == playButton) {
+            } else if (
+                    event.getSource() == playButton
+            ) {
                 if (!readUsername()) {
                     return;
                 }
-                PassAttempt:
+
                 if (!connectToServer()) {
                     return;
                 }

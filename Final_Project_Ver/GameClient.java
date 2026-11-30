@@ -1,4 +1,4 @@
-package Final_Project_Ver;
+package QuizGame_Project;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -13,7 +13,10 @@ public class GameClient {
 
     private static final int SERVER_PORT = 8081;
 
-    public static User login(String username, String password)
+    public static User login(
+            String username,
+            String password
+    )
             throws IOException, ClassNotFoundException {
 
         return sendRequest(
@@ -63,6 +66,7 @@ public class GameClient {
 
                 if (action.equals("LOGIN")) {
                     outputStream.writeObject(password);
+
                 } else if (action.equals("SCORE")) {
                     outputStream.writeObject(score);
                 }

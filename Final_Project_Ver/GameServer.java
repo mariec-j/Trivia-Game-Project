@@ -1,4 +1,4 @@
-package Final_Project_Ver;
+package QuizGame_Project;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -32,13 +32,16 @@ public class GameServer {
             );
 
             while (true) {
-                Socket socket = serverSocket.accept();
+                Socket socket =
+                        serverSocket.accept();
 
                 System.out.println(
                         "Client connected: " + socket
                 );
 
-                executor.execute(() -> handleClient(socket));
+                executor.execute(
+                        () -> handleClient(socket)
+                );
             }
 
         } catch (IOException e) {
@@ -80,13 +83,19 @@ public class GameServer {
                     String password =
                             (String) inputStream.readObject();
 
-                    user = userCRUD.getOrCreateUser(username, password);
+                    user = userCRUD.getOrCreateUser(
+                            username,
+                            password
+                    );
 
                 } else if (action.equals("SCORE")) {
                     int score =
                             (Integer) inputStream.readObject();
 
-                    user = userCRUD.updateHighScore(username, score);
+                    user = userCRUD.updateHighScore(
+                            username,
+                            score
+                    );
 
                 } else {
                     user = new User(username, 0);
@@ -96,8 +105,14 @@ public class GameServer {
                 outputStream.flush();
             }
 
-        } catch (IOException | ClassNotFoundException | SQLException e) {
-            System.out.println("Could not process client request.");
+        } catch (IOException |
+                 ClassNotFoundException |
+                 SQLException e) {
+
+            System.out.println(
+                    "Could not process client request."
+            );
+
             e.printStackTrace();
         }
     }

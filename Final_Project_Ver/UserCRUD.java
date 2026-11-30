@@ -1,11 +1,10 @@
-package Final_Project_Ver;
+package QuizGame_Project;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.NoSuchElementException;
 
 public class UserCRUD {
 
@@ -16,50 +15,60 @@ public class UserCRUD {
     }
 
     // READ: Find a user by username.
-    public User getUser(String username) throws NoSuchElementException {
-        String sql = "SELECT * FROM userdb.users WHERE username = ?";
-        try {
-            PreparedStatement selectStmt = connection.prepareStatement(sql);
-            selectStmt.setString(1, username);
-            ResultSet rs = selectStmt.executeQuery();
+    public User getUser(String username)
+            throws SQLException {
 
-            if (rs.next()) {
-                int score = rs.getInt("score");
-                System.out.println("Welcome Back " + username + ". Highest Score = " + score);
-                return new User(username, score);
-            } else {
-                return null;
-            }
+        String sql =
+                "SELECT username, score " +
+                        "FROM users WHERE username = ?";
 
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
+        try (PreparedStatement preparedStatement =
+                     connection.prepareStatement(sql)) {
 
-        throw new NoSuchElementException("Uh oh, error with SQL database");
-    }
-
-    // CREATE: Add a new user.
-    public User addUser(String username, String password) {
-        String sql = "INSERT INTO userdb.users(username, score, password) VALUES(?,?,?)";
-        try {
-            PreparedStatement preparedStatement =
-                    connection.prepareStatement(sql);
             preparedStatement.setString(1, username);
-            preparedStatement.setString(2, "0");
-            preparedStatement.setString(3, password);
-            preparedStatement.executeUpdate();
-            System.out.println("User added " + username);
-            return new User(username, 0);
 
-        } catch (SQLException e) {
-            System.out.println("Error adding user: " + e.getMessage());
-            e.printStackTrace();
+            try (ResultSet resultSet =
+                         preparedStatement.executeQuery()) {
+
+                if (resultSet.next()) {
+                    return new User(
+                            resultSet.getString("username"),
+                            resultSet.getInt("score")
+                    );
+                }
+            }
         }
+
         return null;
     }
 
-    // READ or CREATE: Log in the user, or create a new account.
-    public User getOrCreateUser(String username, String password)
+    // CREATE: Add a new user.
+    public User addUser(
+            String username,
+            String password
+    )
+            throws SQLException {
+
+        String sql =
+                "INSERT INTO users(username, score, password) " +
+                        "VALUES(?, 0, ?)";
+
+        try (PreparedStatement preparedStatement =
+                     connection.prepareStatement(sql)) {
+
+            preparedStatement.setString(1, username);
+            preparedStatement.setString(2, password);
+            preparedStatement.executeUpdate();
+        }
+
+        return new User(username, 0);
+    }
+
+    // READ or CREATE: Find the user or create the user.
+    public User getOrCreateUser(
+            String username,
+            String password
+    )
             throws SQLException {
 
         User user = getUser(username);
@@ -68,23 +77,33 @@ public class UserCRUD {
             return addUser(username, password);
         }
 
-        return passwordMatches(username, password) ? user : null;
+        return passwordMatches(username, password)
+                ? user
+                : null;
     }
 
     // READ: Check the password for an existing user.
-    private boolean passwordMatches(String username, String password)
-            throws SQLException {
+    private boolean passwordMatches(
+            String username,
+            String password
+    ) throws SQLException {
 
-        String sql = "SELECT password FROM userdb.users WHERE username = ?";
+        String sql =
+                "SELECT password FROM users " +
+                        "WHERE username = ?";
 
         try (PreparedStatement statement =
                      connection.prepareStatement(sql)) {
 
             statement.setString(1, username);
 
-            try (ResultSet resultSet = statement.executeQuery()) {
+            try (ResultSet resultSet =
+                         statement.executeQuery()) {
+
                 return resultSet.next()
-                        && password.equals(resultSet.getString("password"));
+                        && password.equals(
+                                resultSet.getString("password")
+                        );
             }
         }
     }

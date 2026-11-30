@@ -1,4 +1,4 @@
-package Final_Project_Ver;
+package QuizGame_Project;
 
 import java.io.Serializable;
 
