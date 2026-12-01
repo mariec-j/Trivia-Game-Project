@@ -32,7 +32,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public class CardLayoutFrame extends JFrame {
@@ -60,6 +62,7 @@ public class CardLayoutFrame extends JFrame {
     private JComboBox<String> categoryBox;
 
     private String username = "";
+    private User currentUser;
 
     private JLabel questionLabel;
     private JLabel timerLabel;
@@ -71,21 +74,25 @@ public class CardLayoutFrame extends JFrame {
 
     private int currentQuestionIdx;
     private int score;
-
-    // Multiplayer
-    private GameClient client;
-    private boolean inMatch = false;
-    private boolean joinAfterLogin = false;
-    private JButton startMatchButton;
-    private JButton leaveLobbyButton;
-    private JLabel lobbyLabel;
-    private JLabel statusLabel;
+    private boolean questionAnswered;
+    private boolean scoreSubmitted;
 
     // Count failed password attempts.
     private int passAttempt = 0;
 
+    private List<List<String>> questionPair;
+    private List<Integer> correctAnswers;
+
     private Map<String, Path> categoryFiles =
             new LinkedHashMap<>();
+
+    // Instantiate QuestionsLoader
+    private QuestionsLoader questionsLoader =
+            new QuestionsLoader();
+
+    // Instantiate Timer
+    private javax.swing.Timer timer;
+    private int secondsRemaining;
 
     // Instantiate the audio player.
     private AudioPlayer audioPlayer =
@@ -98,9 +105,17 @@ public class CardLayoutFrame extends JFrame {
     private final String BUTTON_SOUND_FILE =
             "src/QuizGame_Project_Final/AUDIO/button.wav";
 
+    private final String DAMAGE_SOUND_FILE =
+            "src/QuizGame_Project_Final/AUDIO/damage.wav";
+
+    private final String VICTORY_SOUND_FILE =
+            "src/QuizGame_Project_Final/AUDIO/victory.wav";
+    // Initialize DEFAULT QUESTION TIME
+    private final int QUESTION_TIME = 15;
+
     // Declaring String for Text Files
     private final String QUESTION_FOLDER =
-            "src/QuizGame_Project_Final/QUESTION_FOLDER";
+            "src/QuizGame_Project/QUESTION_FOLDER";
 
     // Setting Colors
     private final Color BACKGROUND_COLOR =
@@ -117,6 +132,11 @@ public class CardLayoutFrame extends JFrame {
 
     // Base Layout (Blank & Default)
     public CardLayoutFrame() {
+        currentQuestionIdx = 0;
+        score = 0;
+        questionAnswered = false;
+        scoreSubmitted = false;
+
         cardLayout = new CardLayout();
         cardPanel = new JPanel(cardLayout);
 
@@ -138,9 +158,6 @@ public class CardLayoutFrame extends JFrame {
         //Leaderboard screen
         createLeaderboardPanel();
 
-        //Lobby screen
-        createLobbyPanel();
-
         //Event handler registration
         ButtonHandler handler =
                 new ButtonHandler();
@@ -153,8 +170,6 @@ public class CardLayoutFrame extends JFrame {
         backToResultsButton.addActionListener(handler);
         playButton.addActionListener(handler);
         usernameButton.addActionListener(handler);
-        startMatchButton.addActionListener(handler);
-        leaveLobbyButton.addActionListener(handler);
 
         //add all panels to cardPanel
         add(cardPanel);
@@ -162,7 +177,7 @@ public class CardLayoutFrame extends JFrame {
         setTitle("Game Show");
         setSize(800, 600);
         setDefaultCloseOperation(
-                JFrame.DISPOSE_ON_CLOSE
+                JFrame.EXIT_ON_CLOSE
         );
         setLocationRelativeTo(null);
     }
@@ -464,38 +479,6 @@ public class CardLayoutFrame extends JFrame {
         cardPanel.add(leaderboardPanel, "L");
     }
 
-    private void createLobbyPanel() {
-        JPanel lobbyPanel =
-                new JPanel(new BorderLayout());
-
-        lobbyPanel.setBackground(BACKGROUND_COLOR);
-
-        lobbyLabel =
-                new JLabel("Joining...", SwingConstants.CENTER);
-
-        lobbyLabel.setFont(
-                new Font("Arial", Font.BOLD, 24)
-        );
-
-        startMatchButton = new JButton("Start match");
-        leaveLobbyButton = new JButton("Leave lobby");
-
-        styleButton(startMatchButton);
-        styleButton(leaveLobbyButton);
-
-        JPanel lobbyButtonPanel =
-                new JPanel(new FlowLayout());
-
-        lobbyButtonPanel.setBackground(BACKGROUND_COLOR);
-        lobbyButtonPanel.add(startMatchButton);
-        lobbyButtonPanel.add(leaveLobbyButton);
-
-        lobbyPanel.add(lobbyLabel, BorderLayout.CENTER);
-        lobbyPanel.add(lobbyButtonPanel, BorderLayout.SOUTH);
-
-        cardPanel.add(lobbyPanel, "Q");
-    }
-
     private void createGamePanel() {
         gamePanel =
                 new JPanel(new BorderLayout());
@@ -513,7 +496,7 @@ public class CardLayoutFrame extends JFrame {
 
         timerLabel =
                 new JLabel(
-                        "Time:",
+                        "Time: " + QUESTION_TIME,
                         SwingConstants.CENTER
                 );
 
@@ -553,21 +536,13 @@ public class CardLayoutFrame extends JFrame {
                 BorderLayout.CENTER
         );
 
-        statusLabel =
-                new JLabel(" ", SwingConstants.CENTER);
-
-        topPanel.add(
-                statusLabel,
-                BorderLayout.SOUTH
-        );
-
         gamePanel.add(
                 topPanel,
                 BorderLayout.NORTH
         );
 
         nextButton =
-                new JButton("Leave game");
+                new JButton("Go to results");
 
         styleButton(nextButton);
 
@@ -701,22 +676,42 @@ public class CardLayoutFrame extends JFrame {
         return true;
     }
 
-    // Opens the window and connects, like startClient() in class.
-    public void startClient() {
-        setVisible(true);
-        connectToServer();
-    }
-
     private boolean connectToServer() {
-        if (client != null) {
-            return true;
-        }
-
         try {
-            client = new GameClient(this::handleServerMessage);
+            currentUser =
+                    GameClient.login(
+                            username,
+                            new String(passField.getPassword())
+                    );
+
+            if (currentUser == null) {
+                if (passAttempt == 5) {
+                    JOptionPane.showMessageDialog(
+                            this,
+                            "Login failed too many times. Closing Game..."
+                    );
+
+                    passAttempt = 0;
+                    System.exit(0);
+                }
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Login failed. Check your username and password."
+                );
+
+                passAttempt++;
+                return false;
+            }
+
+            scoreSubmitted = false;
+            passAttempt = 0;
+
             return true;
 
-        } catch (IOException e) {
+        } catch (IOException |
+                 ClassNotFoundException e) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Could not connect to the server."
@@ -727,271 +722,251 @@ public class CardLayoutFrame extends JFrame {
         }
     }
 
-    // The answer arrives later as LOGIN_OK or LOGIN_FAIL.
-    private void login(boolean thenJoin) {
-        if (!readUsername() || !connectToServer()) {
-            return;
-        }
-
-        joinAfterLogin = thenJoin;
-
-        client.send(
-                "LOGIN",
-                username,
-                new String(passField.getPassword())
-        );
-    }
-
-    private void loginSucceeded() {
-        passAttempt = 0;
-
-        if (joinAfterLogin) {
-            joinAfterLogin = false;
-            joinMatch();
-
-        } else {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Welcome " + username + "!"
-            );
-        }
-    }
-
-    private void loginFailed() {
-        if (passAttempt == 5) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Login failed too many times. Closing Game..."
-            );
-
-            dispose();
-            return;
-        }
-
-        passAttempt++;
-
-        JOptionPane.showMessageDialog(
-                this,
-                "Login failed. Check your username and password."
-        );
-    }
-
-    private void joinMatch() {
-        String category =
+    private boolean importQuestions() {
+        String selectedCategory =
                 (String) categoryBox.getSelectedItem();
 
-        if (category == null) {
+        if (selectedCategory == null) {
             JOptionPane.showMessageDialog(
                     this,
                     "Please select a category."
             );
 
-            return;
+            return false;
         }
 
-        lobbyLabel.setText("Joining...");
-        startMatchButton.setVisible(false);
-        cardLayout.show(cardPanel, "Q");
+        Path selectedFile =
+                categoryFiles.get(selectedCategory);
 
-        inMatch = true;
-        client.send("JOIN", category);
-    }
+        questionsLoader.readFile(
+                selectedFile.toString()
+        );
 
-    // The server decides what happens; the window only displays it.
-    private void handleServerMessage(String[] message) {
-        switch (message[0]) {
-            case "LOGIN_OK":
-                loginSucceeded();
-                break;
+        Map<Integer, List<String>> loadedQuestions =
+                questionsLoader.getMap();
 
-            case "LOGIN_FAIL":
-                loginFailed();
-                break;
+        Map<Integer, Integer> loadedAnswers =
+                questionsLoader.getCorrectAnswers();
 
-            case "LEADERBOARD":
-                showLeaderboard(message);
-                break;
+        questionPair =
+                new ArrayList<>();
 
-            case "ERROR":
-                returnToMenu(message[1]);
-                break;
+        correctAnswers =
+                new ArrayList<>();
 
-            case "DISCONNECTED":
-                client.close();
-                client = null;
-                returnToMenu("Lost connection to the server.");
-                break;
+        int questionNumber = 1;
 
-            default:
-                handleMatchMessage(message);
-        }
-    }
-
-    private void handleMatchMessage(String[] message) {
-        // Ignore anything left over from a match we already left.
-        if (!inMatch) {
-            return;
-        }
-
-        switch (message[0]) {
-            case "LOBBY":
-                showLobby(message);
-                break;
-
-            case "QUESTION":
-                showQuestion(message);
-                break;
-
-            case "TIME":
-                timerLabel.setText("Time: " + message[1]);
-                break;
-
-            case "REVEAL":
-                disableOptions();
-                statusLabel.setText(
-                        "<html><center>" + message[1]
-                                + "<br>" + message[2]
-                                + "</center></html>"
+        while (loadedQuestions.containsKey(questionNumber)) {
+            if (!loadedAnswers.containsKey(questionNumber)) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Question "
+                                + questionNumber
+                                + " is missing a correct answer."
+                                + "\nAdd * before the correct answer."
                 );
-                break;
 
-            case "END":
-                showResults(message);
-                break;
+                return false;
+            }
 
-            default:
-                System.out.println("Unknown message: " + message[0]);
+            questionPair.add(
+                    loadedQuestions.get(questionNumber)
+            );
+
+            correctAnswers.add(
+                    loadedAnswers.get(questionNumber)
+            );
+
+            questionNumber++;
         }
+
+        return !questionPair.isEmpty();
     }
 
-    // LOBBY, names, isHost, canStart, category, player count
-    private void showLobby(String[] message) {
-        boolean isHost = Boolean.parseBoolean(message[2]);
+    private void loadNextQuestions() {
+        if (questionPair == null ||
+                currentQuestionIdx >= questionPair.size()) {
 
-        lobbyLabel.setText(
-                "<html><center>"
-                        + "Lobby (" + message[5] + ")<br>"
-                        + "Category: " + message[4] + "<br><br>"
-                        + message[1] + "<br>"
-                        + (isHost
-                                ? "You are the host."
-                                : "Waiting for the host...")
-                        + "</center></html>"
-        );
+            showResults();
 
-        startMatchButton.setVisible(isHost);
-        startMatchButton.setEnabled(
-                Boolean.parseBoolean(message[3])
-        );
-    }
+            return;
+        }
 
-    // QUESTION, index, total, question, 4 answers, scores
-    private void showQuestion(String[] message) {
-        if (message[1].equals("0")) {
+        if (currentQuestionIdx == 0) {
             audioPlayer.startBackgroundMusic(
                     GAME_MUSIC_FILE
             );
         }
 
-        currentQuestionIdx = Integer.parseInt(message[1]);
+        questionAnswered = false;
+
+        List<String> currentQuestion =
+                questionPair.get(currentQuestionIdx);
 
         questionLabel.setText(
                 "<html><center>"
-                        + message[3]
+                        + currentQuestion.get(0)
                         + "</center></html>"
         );
 
         for (int i = 0; i < 4; i++) {
             optionButtons[i].setText(
-                    formatButtonText(message[i + 4])
+                    formatButtonText(
+                            currentQuestion.get(i + 1)
+                    )
             );
 
             optionButtons[i].setEnabled(true);
         }
 
-        statusLabel.setText(
-                "<html><center>Question "
-                        + (currentQuestionIdx + 1)
-                        + " of " + message[2]
-                        + "<br>" + message[8]
-                        + "</center></html>"
-        );
-
-        cardLayout.show(cardPanel, "G");
+        startTimer();
     }
 
-    private void answerQuestion(int selectedAnswer) {
-        disableOptions();
+    // Creating Timer
+    private void startTimer() {
+        if (timer != null) {
+            timer.stop();
+        }
 
-        statusLabel.setText(
-                "Answer sent. Waiting for the other players..."
+        secondsRemaining =
+                QUESTION_TIME;
+
+        timerLabel.setText(
+                "Time: " + secondsRemaining
         );
 
-        client.send(
-                "ANSWER",
-                String.valueOf(currentQuestionIdx),
-                String.valueOf(selectedAnswer)
-        );
+        timer =
+                new javax.swing.Timer(
+                        1000,
+                        new ActionListener() {
+                            @Override
+                            public void actionPerformed(
+                                    ActionEvent event
+                            ) {
+                                secondsRemaining--;
+
+                                timerLabel.setText(
+                                        "Time: "
+                                                + secondsRemaining
+                                );
+
+                                if (secondsRemaining <= 0) {
+                                    answerQuestion(-1);
+                                }
+                            }
+                        }
+                );
+
+        timer.start();
     }
 
-    private void startMatch() {
-        startMatchButton.setEnabled(false);
-        client.send("START");
-    }
+    private void answerQuestion(
+            int selectedAnswer
+    ) {
+        if (questionAnswered) {
+            return;
+        }
 
-    private void disableOptions() {
+        questionAnswered = true;
+
+        if (timer != null) {
+            timer.stop();
+            timer = null;
+        }
+
         for (JButton button : optionButtons) {
             button.setEnabled(false);
         }
-    }
 
-    private void leaveMatch() {
-        if (inMatch && client != null) {
-            client.send("LEAVE");
+        if (selectedAnswer == -1) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Time is up!"
+            );
+
+        } else if (
+                selectedAnswer ==
+                        correctAnswers.get(
+                                currentQuestionIdx
+                        )
+        ) {
+            score++;
+
+            AudioPlayer.playSoundEffect(
+                    VICTORY_SOUND_FILE
+            );
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Correct!"
+
+            );
+
+        } else {
+            AudioPlayer.playSoundEffect(
+                    DAMAGE_SOUND_FILE
+            );
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Incorrect!"
+
+            );
         }
 
-        inMatch = false;
-        audioPlayer.stopBackgroundMusic();
+        currentQuestionIdx++;
+
+        loadNextQuestions();
     }
 
-    private void returnToMenu(String reason) {
-        leaveMatch();
-        cardLayout.show(cardPanel, "U");
-        JOptionPane.showMessageDialog(this, reason);
+    private void updateResultColor() {
+        double percentage =
+                (double) score / questionPair.size();
+
+        int red =
+                (int) (255 * (1 - percentage));
+
+        int green =
+                (int) (255 * percentage);
+
+        resultPanel.setBackground(
+                new Color(red, green, 200)
+        );
     }
 
-    // Disconnect window is closed (the game one specifically)
-    @Override
-    public void dispose() {
-        leaveMatch();
-
-        if (client != null) {
-            client.close();
-            client = null;
+    private void saveScoreToServer() {
+        if (scoreSubmitted || currentUser == null) {
+            return;
         }
 
-        super.dispose();
+        try {
+            currentUser =
+                    GameClient.submitScore(
+                            username,
+                            score
+                    );
+
+            scoreSubmitted = true;
+
+        } catch (IOException |
+                 ClassNotFoundException e) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "The score could not be saved."
+                            + "\nThe local score will still be shown."
+            );
+        }
     }
 
-    private void updateResultColor(int total) {
-        float gradMulti = (float)score / (float)total;
+    private void showResults() {
+        if (timer != null) {
+            timer.stop();
+            timer = null;
+        }
 
-        int r = gradMulti < 0.5?
-                255 : (int)(310 - (110*gradMulti));
-
-        int g = gradMulti < 0.5?
-                (int)(200 + (110*gradMulti)) : 255;
-
-        resultPanel.setBackground(new Color(r, g,200));
-    }
-
-    private void showResults(String[] message) {
-        // The server has already ended the match, so no LEAVE is needed.
-        inMatch = false;
         audioPlayer.stopBackgroundMusic();
 
-        score = Integer.parseInt(message[2]);
-        int total = Integer.parseInt(message[3]);
+        saveScoreToServer();
+        updateResultColor();
 
         resultLabel.setText(
                 "<html><center>"
@@ -1001,72 +976,83 @@ public class CardLayoutFrame extends JFrame {
                         + "Score: "
                         + score
                         + " out of "
-                        + total
-                        + "<br><br>"
-                        + message[1]
+                        + questionPair.size()
                         + "</center></html>"
         );
 
-        updateResultColor(total);
         cardLayout.show(cardPanel, "R");
     }
 
-    private void requestLeaderboard() {
-        if (connectToServer()) {
-            client.send("LEADERBOARD");
-        }
-    }
+    private void showLeaderboard() {
+        try {
+            List<User> leaderboard =
+                    GameClient.getLeaderboard();
 
-    // LEADERBOARD, name, score, name, score, ...
-    private void showLeaderboard(String[] message) {
-        StringBuilder leaderboardText =
-                new StringBuilder();
+            StringBuilder leaderboardText =
+                    new StringBuilder();
 
-        leaderboardText.append(
-                String.format(
-                        "%-8s %-20s %s%n%n",
-                        "Rank",
-                        "Username",
-                        "Score"
-                )
-        );
-
-        int rank = 1;
-
-        for (int i = 1; i + 1 < message.length; i += 2) {
             leaderboardText.append(
                     String.format(
-                            "%-8d %-20s %s%n",
-                            rank,
-                            message[i],
-                            message[i + 1]
+                            "%-8s %-20s %s%n%n",
+                            "Rank",
+                            "Username",
+                            "Score"
                     )
             );
 
-            rank++;
-        }
+            int rank = 1;
 
-        if (rank == 1) {
-            leaderboardText.append(
-                    "No scores have been saved yet."
+            for (User user : leaderboard) {
+                leaderboardText.append(
+                        String.format(
+                                "%-8d %-20s %d%n",
+                                rank,
+                                user.getUsername(),
+                                user.getScore()
+                        )
+                );
+
+                rank++;
+            }
+
+            if (leaderboard.isEmpty()) {
+                leaderboardText.append(
+                        "No scores have been saved yet."
+                );
+            }
+
+            leaderboardTextArea.setText(
+                    leaderboardText.toString()
+            );
+
+            cardLayout.show(cardPanel, "L");
+
+        } catch (IOException |
+                 ClassNotFoundException exception) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "The leaderboard could not be loaded."
             );
         }
-
-        leaderboardTextArea.setText(
-                leaderboardText.toString()
-        );
-
-        cardLayout.show(cardPanel, "L");
     }
 
     // Replay Method:
     private void replayGame() {
-        leaveMatch();
+        if (timer != null) {
+            timer.stop();
+            timer = null;
+        }
+
+        audioPlayer.stopBackgroundMusic();
 
         // Reset all User input and data:
         currentQuestionIdx = 0;
         score = 0;
         username = "";
+        currentUser = null;
+        questionAnswered = false;
+        scoreSubmitted = false;
 
         inputField.setText("");
         passField.setText("");
@@ -1097,18 +1083,42 @@ public class CardLayoutFrame extends JFrame {
             } else if (
                     event.getSource() == usernameButton
             ) {
-                login(false);
+                if (readUsername() && connectToServer()) {
+                    JOptionPane.showMessageDialog(
+                            CardLayoutFrame.this,
+                            "Welcome "
+                                    + username
+                                    + "!"
+                    );
+                }
 
             } else if (
                     event.getSource() == playButton
             ) {
-                login(true);
+                if (!readUsername()) {
+                    return;
+                }
+
+                if (!connectToServer()) {
+                    return;
+                }
+
+                if (importQuestions()) {
+                    currentQuestionIdx = 0;
+                    score = 0;
+
+                    cardLayout.show(
+                            cardPanel,
+                            "G"
+                    );
+
+                    loadNextQuestions();
+                }
 
             } else if (
                     event.getSource() == nextButton
             ) {
-                leaveMatch();
-                cardLayout.show(cardPanel, "U");
+                showResults();
 
             } else if (
                     event.getSource() == replayButton
@@ -1118,23 +1128,12 @@ public class CardLayoutFrame extends JFrame {
             } else if (
                     event.getSource() == leaderboardButton
             ) {
-                requestLeaderboard();
+                showLeaderboard();
 
             } else if (
                     event.getSource() == leaderboardReplayButton
             ) {
                 replayGame();
-
-            } else if (
-                    event.getSource() == startMatchButton
-            ) {
-                startMatch();
-
-            } else if (
-                    event.getSource() == leaveLobbyButton
-            ) {
-                leaveMatch();
-                cardLayout.show(cardPanel, "U");
 
             } else if (
                     event.getSource() == backToResultsButton
@@ -1166,11 +1165,11 @@ public class CardLayoutFrame extends JFrame {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                new CardLayoutFrame().startClient();
-            }
+        SwingUtilities.invokeLater(() -> {
+            CardLayoutFrame frame =
+                    new CardLayoutFrame();
+
+            frame.setVisible(true);
         });
     }
 }
