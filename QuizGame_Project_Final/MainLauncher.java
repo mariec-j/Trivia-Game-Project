@@ -95,7 +95,7 @@ public class MainLauncher {
             );
 
             gameButton =
-                    new JButton("Start Quiz Game");
+                    new JButton("Add Player to Quiz Game");
 
             styleButton(gameButton);
             gameButton.setAlignmentX(

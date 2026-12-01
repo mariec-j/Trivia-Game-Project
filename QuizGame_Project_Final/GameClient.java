@@ -1,13 +1,17 @@
 package QuizGame_Project_Final;
 
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
 
 import java.net.Socket;
 
-import java.util.List;
+import java.util.function.Consumer;
 
+import javax.swing.SwingUtilities;
+
+// One connection per window, kept open until the window closes.
 public class GameClient {
 
     private static final String SERVER =
@@ -15,94 +19,68 @@ public class GameClient {
 
     private static final int SERVER_PORT = 8081;
 
-    public static User login(
-            String username,
-            String password
-    )
-            throws IOException, ClassNotFoundException {
+    private final Socket socket;
+    private final BufferedReader bufferedReader;
+    private final PrintWriter printWriter;
+    private final Consumer<String[]> listener;
+    private volatile boolean closed = false;
 
-        return sendRequest(
-                "LOGIN",
-                username,
-                password,
-                0
-        );
+    public GameClient(Consumer<String[]> listener)
+            throws IOException {
+
+        this.listener = listener;
+        socket = new Socket(SERVER, SERVER_PORT);
+
+        bufferedReader =
+                new BufferedReader(
+                        new InputStreamReader(
+                                socket.getInputStream()));
+        printWriter =
+                new PrintWriter(socket.getOutputStream(), true);
+
+        // Listen in the background so the window never freezes.
+        Thread reader = new Thread(this::listen);
+        reader.setDaemon(true);
+        reader.start();
     }
 
-    public static User submitScore(
-            String username,
-            int score
-    ) throws IOException, ClassNotFoundException {
-
-        return sendRequest(
-                "SCORE",
-                username,
-                null,
-                score
-        );
+    // One message per line, with tabs between the parts.
+    public void send(String... parts) {
+        printWriter.println(String.join("\t", parts));
     }
 
-    public static List<User> getLeaderboard()
-            throws IOException, ClassNotFoundException {
+    private void listen() {
+        try {
+            String line;
 
-        try (Socket socket =
-                     new Socket(SERVER, SERVER_PORT);
-             ObjectOutputStream outputStream =
-                     new ObjectOutputStream(
-                             socket.getOutputStream()
-                     )) {
-
-            outputStream.flush();
-
-            try (ObjectInputStream inputStream =
-                         new ObjectInputStream(
-                                 socket.getInputStream()
-                         )) {
-
-                outputStream.writeObject("LEADERBOARD");
-                outputStream.writeObject("");
-                outputStream.flush();
-
-                return (List<User>) inputStream.readObject();
+            while ((line = bufferedReader.readLine()) != null) {
+                deliver(line.split("\t", -1));
             }
+
+        } catch (IOException e) {
+            System.out.println("Connection lost: " + socket);
+
+        } finally {
+            deliver(new String[]{"DISCONNECTED"});
         }
     }
 
-    private static User sendRequest(
-            String action,
-            String username,
-            String password,
-            int score
-    ) throws IOException, ClassNotFoundException {
-
-        try (Socket socket =
-                     new Socket(SERVER, SERVER_PORT);
-             ObjectOutputStream outputStream =
-                     new ObjectOutputStream(
-                             socket.getOutputStream()
-                     )) {
-
-            outputStream.flush();
-
-            try (ObjectInputStream inputStream =
-                         new ObjectInputStream(
-                                 socket.getInputStream()
-                         )) {
-
-                outputStream.writeObject(action);
-                outputStream.writeObject(username);
-
-                if (action.equals("LOGIN")) {
-                    outputStream.writeObject(password);
-
-                } else if (action.equals("SCORE")) {
-                    outputStream.writeObject(score);
-                }
-
-                outputStream.flush();
-
-                return (User) inputStream.readObject();
+    private void deliver(String[] message) {
+        SwingUtilities.invokeLater(() -> {
+            if (!closed) {
+                listener.accept(message);
             }
+        });
+    }
+
+    public void close() {
+        closed = true;
+        send("bye");
+
+        try {
+            socket.close();
+        } catch (IOException e) {
+            e.printStackTrace();
         }
     }
 }
