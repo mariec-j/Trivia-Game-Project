@@ -10,7 +10,7 @@ public class DBConnection {
             "jdbc:mysql://localhost:3306/userdb";
 
     private static final String USER = "root";
-    private static final String PASSWORD = "root";
+    private static final String PASSWORD = "admin*1root";
 
     public static Connection getConnection()
             throws SQLException {

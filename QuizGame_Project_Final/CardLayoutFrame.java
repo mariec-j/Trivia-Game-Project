@@ -110,7 +110,7 @@ public class CardLayoutFrame extends JFrame {
 
     // Declaring String for Text Files
     private final String QUESTION_FOLDER =
-            "src/QuizGame_Project/QUESTION_FOLDER";
+            "src/QuizGame_Project_Final/QUESTION_FOLDER";
 
     // Setting Colors
     private final Color BACKGROUND_COLOR =
