@@ -1,10 +1,13 @@
-package QuizGame_Project;
+package QuizGame_Project_Final;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class UserCRUD {
 
@@ -129,6 +132,36 @@ public class UserCRUD {
         }
 
         return getUser(username);
+    }
+
+    // READ: Get the highest scores for the leaderboard.
+    public List<User> getLeaderboard()
+            throws SQLException {
+
+        String sql =
+                "SELECT username, score FROM users " +
+                        "ORDER BY score DESC, username ASC " +
+                        "LIMIT 10";
+
+        List<User> leaderboard =
+                new ArrayList<>();
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql);
+             ResultSet resultSet =
+                     statement.executeQuery()) {
+
+            while (resultSet.next()) {
+                leaderboard.add(
+                        new User(
+                                resultSet.getString("username"),
+                                resultSet.getInt("score")
+                        )
+                );
+            }
+        }
+
+        return leaderboard;
     }
 
     // READ: Display all users in the database.

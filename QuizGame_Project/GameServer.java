@@ -1,4 +1,4 @@
-package QuizGame_Project;
+package QuizGame_Project_Final;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -10,6 +10,7 @@ import java.net.Socket;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -76,6 +77,16 @@ public class GameServer {
 
                 String username =
                         (String) inputStream.readObject();
+
+                if (action.equals("LEADERBOARD")) {
+                    List<User> leaderboard =
+                            userCRUD.getLeaderboard();
+
+                    outputStream.writeObject(leaderboard);
+                    outputStream.flush();
+
+                    return;
+                }
 
                 User user;
 

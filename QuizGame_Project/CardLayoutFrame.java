@@ -1,4 +1,4 @@
-package QuizGame_Project;
+package QuizGame_Project_Final;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -8,6 +8,8 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -43,11 +45,15 @@ public class CardLayoutFrame extends JFrame {
     private JButton playButton;
     private JButton nextButton;
     private JButton replayButton;
+    private JButton leaderboardButton;
+    private JButton leaderboardReplayButton;
+    private JButton backToResultsButton;
 
     private JPanel welcomePanel;
     private JPanel usernamePanel;
     private JPanel gamePanel;
     private JPanel resultPanel;
+    private JPanel leaderboardPanel;
 
     private CardLayout cardLayout;
 
@@ -61,6 +67,7 @@ public class CardLayoutFrame extends JFrame {
     private JLabel questionLabel;
     private JLabel timerLabel;
     private JLabel resultLabel;
+    private JTextArea leaderboardTextArea;
 
     private JButton[] optionButtons =
             new JButton[4];
@@ -86,6 +93,17 @@ public class CardLayoutFrame extends JFrame {
     // Instantiate Timer
     private javax.swing.Timer timer;
     private int secondsRemaining;
+
+    // Instantiate the audio player.
+    private AudioPlayer audioPlayer =
+            new AudioPlayer();
+
+    // Audio files must be placed in this folder.
+    private final String GAME_MUSIC_FILE =
+            "src/QuizGame_Project_Final/AUDIO/game_music.wav";
+
+    private final String BUTTON_SOUND_FILE =
+            "src/QuizGame_Project_Final/AUDIO/button.wav";
 
     // Initialize DEFAULT QUESTION TIME
     private final int QUESTION_TIME = 15;
@@ -132,6 +150,9 @@ public class CardLayoutFrame extends JFrame {
         //Results screen
         CreateResultsPanel();
 
+        //Leaderboard screen
+        createLeaderboardPanel();
+
         //Event handler registration
         ButtonHandler handler =
                 new ButtonHandler();
@@ -139,6 +160,9 @@ public class CardLayoutFrame extends JFrame {
         startButton.addActionListener(handler);
         nextButton.addActionListener(handler);
         replayButton.addActionListener(handler);
+        leaderboardButton.addActionListener(handler);
+        leaderboardReplayButton.addActionListener(handler);
+        backToResultsButton.addActionListener(handler);
         playButton.addActionListener(handler);
         usernameButton.addActionListener(handler);
 
@@ -342,9 +366,13 @@ public class CardLayoutFrame extends JFrame {
                 )
         );
 
+        leaderboardButton =
+                new JButton("View Leaderboard");
+
         replayButton =
                 new JButton("Replay");
 
+        styleButton(leaderboardButton);
         styleButton(replayButton);
 
         resultPanel.add(
@@ -352,12 +380,98 @@ public class CardLayoutFrame extends JFrame {
                 BorderLayout.CENTER
         );
 
+        JPanel resultButtonPanel =
+                new JPanel(new FlowLayout());
+
+        resultButtonPanel.setBackground(
+                BACKGROUND_COLOR
+        );
+
+        resultButtonPanel.add(leaderboardButton);
+        resultButtonPanel.add(replayButton);
+
         resultPanel.add(
-                replayButton,
+                resultButtonPanel,
                 BorderLayout.SOUTH
         );
 
         cardPanel.add(resultPanel, "R");
+    }
+
+    private void createLeaderboardPanel() {
+        leaderboardPanel =
+                new JPanel(new BorderLayout());
+
+        leaderboardPanel.setBackground(
+                BACKGROUND_COLOR
+        );
+
+        JLabel leaderboardTitle =
+                new JLabel(
+                        "Leaderboard - Top 10",
+                        SwingConstants.CENTER
+                );
+
+        leaderboardTitle.setFont(
+                new Font(
+                        "Arial",
+                        Font.BOLD,
+                        30
+                )
+        );
+
+        leaderboardTextArea =
+                new JTextArea();
+
+        leaderboardTextArea.setEditable(false);
+        leaderboardTextArea.setFont(
+                new Font(
+                        "Monospaced",
+                        Font.PLAIN,
+                        18
+                )
+        );
+
+        leaderboardPanel.add(
+                leaderboardTitle,
+                BorderLayout.NORTH
+        );
+
+        leaderboardPanel.add(
+                new JScrollPane(leaderboardTextArea),
+                BorderLayout.CENTER
+        );
+
+        leaderboardReplayButton =
+                new JButton("Replay");
+
+        backToResultsButton =
+                new JButton("Back to Score");
+
+        styleButton(leaderboardReplayButton);
+        styleButton(backToResultsButton);
+
+        JPanel leaderboardButtonPanel =
+                new JPanel(new FlowLayout());
+
+        leaderboardButtonPanel.setBackground(
+                BACKGROUND_COLOR
+        );
+
+        leaderboardButtonPanel.add(
+                backToResultsButton
+        );
+
+        leaderboardButtonPanel.add(
+                leaderboardReplayButton
+        );
+
+        leaderboardPanel.add(
+                leaderboardButtonPanel,
+                BorderLayout.SOUTH
+        );
+
+        cardPanel.add(leaderboardPanel, "L");
     }
 
     private void createGamePanel() {
@@ -673,6 +787,12 @@ public class CardLayoutFrame extends JFrame {
             return;
         }
 
+        if (currentQuestionIdx == 0) {
+            audioPlayer.startBackgroundMusic(
+                    GAME_MUSIC_FILE
+            );
+        }
+
         questionAnswered = false;
 
         List<String> currentQuestion =
@@ -785,15 +905,18 @@ public class CardLayoutFrame extends JFrame {
     }
 
     private void updateResultColor() {
-        float gradMulti = (float)score / (float)questionPair.size();
+        double percentage =
+                (double) score / questionPair.size();
 
-        int r = gradMulti < 0.5?
-                255 : (int)(310 - (110*gradMulti));
+        int red =
+                (int) (255 * (1 - percentage));
 
-        int g = gradMulti < 0.5?
-                (int)(200 + (110*gradMulti)) : 255;
+        int green =
+                (int) (255 * percentage);
 
-        resultPanel.setBackground(new Color(r, g,200));
+        resultPanel.setBackground(
+                new Color(red, green, 200)
+        );
     }
 
     private void saveScoreToServer() {
@@ -827,6 +950,8 @@ public class CardLayoutFrame extends JFrame {
             timer = null;
         }
 
+        audioPlayer.stopBackgroundMusic();
+
         saveScoreToServer();
         updateResultColor();
 
@@ -845,12 +970,68 @@ public class CardLayoutFrame extends JFrame {
         cardLayout.show(cardPanel, "R");
     }
 
+    private void showLeaderboard() {
+        try {
+            List<User> leaderboard =
+                    GameClient.getLeaderboard();
+
+            StringBuilder leaderboardText =
+                    new StringBuilder();
+
+            leaderboardText.append(
+                    String.format(
+                            "%-8s %-20s %s%n%n",
+                            "Rank",
+                            "Username",
+                            "Score"
+                    )
+            );
+
+            int rank = 1;
+
+            for (User user : leaderboard) {
+                leaderboardText.append(
+                        String.format(
+                                "%-8d %-20s %d%n",
+                                rank,
+                                user.getUsername(),
+                                user.getScore()
+                        )
+                );
+
+                rank++;
+            }
+
+            if (leaderboard.isEmpty()) {
+                leaderboardText.append(
+                        "No scores have been saved yet."
+                );
+            }
+
+            leaderboardTextArea.setText(
+                    leaderboardText.toString()
+            );
+
+            cardLayout.show(cardPanel, "L");
+
+        } catch (IOException |
+                 ClassNotFoundException exception) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "The leaderboard could not be loaded."
+            );
+        }
+    }
+
     // Replay Method:
     private void replayGame() {
         if (timer != null) {
             timer.stop();
             timer = null;
         }
+
+        audioPlayer.stopBackgroundMusic();
 
         // Reset all User input and data:
         currentQuestionIdx = 0;
@@ -879,6 +1060,10 @@ public class CardLayoutFrame extends JFrame {
         public void actionPerformed(
                 ActionEvent event
         ) {
+            AudioPlayer.playSoundEffect(
+                    BUTTON_SOUND_FILE
+            );
+
             if (event.getSource() == startButton) {
                 cardLayout.show(cardPanel, "U");
 
@@ -926,6 +1111,21 @@ public class CardLayoutFrame extends JFrame {
                     event.getSource() == replayButton
             ) {
                 replayGame();
+
+            } else if (
+                    event.getSource() == leaderboardButton
+            ) {
+                showLeaderboard();
+
+            } else if (
+                    event.getSource() == leaderboardReplayButton
+            ) {
+                replayGame();
+
+            } else if (
+                    event.getSource() == backToResultsButton
+            ) {
+                cardLayout.show(cardPanel, "R");
             }
         }
     }
@@ -943,6 +1143,10 @@ public class CardLayoutFrame extends JFrame {
         public void actionPerformed(
                 ActionEvent event
         ) {
+            AudioPlayer.playSoundEffect(
+                    BUTTON_SOUND_FILE
+            );
+
             answerQuestion(index);
         }
     }

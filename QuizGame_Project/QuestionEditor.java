@@ -1,4 +1,4 @@
-package QuizGame_Project;
+package QuizGame_Project_Final;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -427,7 +427,9 @@ public class QuestionEditor extends JFrame {
 
     private void importFile() {
         JFileChooser fileChooser =
-                new JFileChooser();
+                new JFileChooser(
+                        "src/QuizGame_Project/QUESTION_FOLDER"
+                );
 
         int result =
                 fileChooser.showOpenDialog(this);
@@ -547,7 +549,7 @@ public class QuestionEditor extends JFrame {
         }
 
         JFileChooser fileChooser =
-                new JFileChooser("src/QuizGame_Project/QUESTION_FOLDER");
+                new JFileChooser();
 
         int result =
                 fileChooser.showSaveDialog(this);

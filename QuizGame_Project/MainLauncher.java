@@ -1,13 +1,15 @@
-package QuizGame_Project;
+package QuizGame_Project_Final;
 
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.BorderLayout;
+
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -24,19 +26,21 @@ public class MainLauncher {
 
         Thread serverThread = new Thread(() ->
                 GameServer.main(new String[]{}));
+
         serverThread.start();
 
-        MainMenuFrame mainMenu = new MainMenuFrame();
-        mainMenu.setVisible(true);
+        MainMenuFrame mainMenu =
+                new MainMenuFrame();
 
+        mainMenu.setVisible(true);
     }
 
     private static class MainMenuFrame extends JFrame {
+
         private JPanel mainMenuPanel;
         private JButton gameButton;
         private JButton questionEditorButton;
 
-        // Setting Colors (copied from CardLayoutFrame)
         private final Color BACKGROUND_COLOR =
                 new Color(235, 240, 245);
 
@@ -47,50 +51,88 @@ public class MainLauncher {
                 Color.WHITE;
 
         protected MainMenuFrame() {
-            mainMenuPanel = new JPanel(new BorderLayout());
+            mainMenuPanel =
+                    new JPanel(new BorderLayout());
 
-            mainMenuPanel.setBackground(BACKGROUND_COLOR);
-            JLabel title = new JLabel(
+            mainMenuPanel.setBackground(
+                    BACKGROUND_COLOR
+            );
+
+            JLabel title =
+                    new JLabel(
                             "Trivia Launcher Menu",
                             SwingConstants.CENTER
                     );
-            title.setFont(new Font(
-                    "Arial",
-                    Font.BOLD,
-                    50
-            ));
 
+            title.setFont(
+                    new Font(
+                            "Arial",
+                            Font.BOLD,
+                            50
+                    )
+            );
 
+            mainMenuPanel.add(
+                    title,
+                    BorderLayout.NORTH
+            );
 
-            mainMenuPanel.add(title, BorderLayout.NORTH);
+            Container buttonContainer =
+                    new Container();
 
-            // Buttons
-            Container buttonContainer = new Container();
-            JPanel buttonPanel = new JPanel();
-            buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
-            buttonPanel.setBackground(BACKGROUND_COLOR);
+            JPanel buttonPanel =
+                    new JPanel();
 
-            gameButton = new JButton("Start Quiz Game");
+            buttonPanel.setLayout(
+                    new BoxLayout(
+                            buttonPanel,
+                            BoxLayout.Y_AXIS
+                    )
+            );
+
+            buttonPanel.setBackground(
+                    BACKGROUND_COLOR
+            );
+
+            gameButton =
+                    new JButton("Start Quiz Game");
+
             styleButton(gameButton);
-            gameButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+            gameButton.setAlignmentX(
+                    Component.CENTER_ALIGNMENT
+            );
 
-            questionEditorButton = new JButton("Question Editor");
+            questionEditorButton =
+                    new JButton("Question Editor");
+
             styleButton(questionEditorButton);
-            questionEditorButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-
+            questionEditorButton.setAlignmentX(
+                    Component.CENTER_ALIGNMENT
+            );
 
             buttonPanel.add(Box.createVerticalGlue());
             buttonPanel.add(gameButton);
-            buttonPanel.add(Box.createRigidArea(new Dimension(0, 20))); // 20px gap
+            buttonPanel.add(
+                    Box.createRigidArea(
+                            new Dimension(0, 20)
+                    )
+            );
             buttonPanel.add(questionEditorButton);
             buttonPanel.add(Box.createVerticalGlue());
-            buttonPanel.setAlignmentX(SwingConstants.CENTER);
+            buttonPanel.setAlignmentX(
+                    SwingConstants.CENTER
+            );
 
-            mainMenuPanel.add(buttonPanel, SwingConstants.CENTER);
+            mainMenuPanel.add(
+                    buttonPanel,
+                    BorderLayout.CENTER
+            );
+
             add(mainMenuPanel);
 
             ButtonHandler handler =
                     new ButtonHandler();
+
             gameButton.addActionListener(handler);
             questionEditorButton.addActionListener(handler);
 
@@ -102,10 +144,6 @@ public class MainLauncher {
             setLocationRelativeTo(null);
         }
 
-        // I know it's a little inefficient to just have the same thing copied from there
-        // but I'm on a slight time crunch :(
-        // also this is a really smart way to keep format the same across all buttons (ty aaron) :D
-        // Assigning styleButton to JButton button
         private void styleButton(JButton button) {
             button.setFont(
                     new Font(
@@ -130,21 +168,37 @@ public class MainLauncher {
             );
         }
 
-        private class ButtonHandler implements ActionListener {
+        private class ButtonHandler
+                implements ActionListener {
+
             @Override
-            public void actionPerformed(ActionEvent event) {
-                if(event.getSource() == gameButton) {
-                    Thread gameButtonThread = new Thread(()
-                            -> CardLayoutFrame.main(new String[]{}));
+            public void actionPerformed(
+                    ActionEvent event
+            ) {
+                if (event.getSource() == gameButton) {
+                    Thread gameButtonThread =
+                            new Thread(() ->
+                                    CardLayoutFrame.main(
+                                            new String[]{}
+                                    )
+                            );
+
                     gameButtonThread.start();
-                } else if (event.getSource() == questionEditorButton) {
-                    Thread qEditorThread = new Thread(()
-                            -> QuestionEditor.main(new String[]{}));
-                    qEditorThread.start();
+
+                } else if (
+                        event.getSource() ==
+                                questionEditorButton
+                ) {
+                    Thread editorThread =
+                            new Thread(() ->
+                                    QuestionEditor.main(
+                                            new String[]{}
+                                    )
+                            );
+
+                    editorThread.start();
                 }
             }
         }
-
     }
-
 }

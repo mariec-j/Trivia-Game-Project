@@ -1,4 +1,4 @@
-package QuizGame_Project;
+package QuizGame_Project_Final;
 
 import java.io.BufferedReader;
 import java.io.FileNotFoundException;

@@ -1,4 +1,4 @@
-package QuizGame_Project;
+package QuizGame_Project_Final;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -10,7 +10,7 @@ public class DBConnection {
             "jdbc:mysql://localhost:3306/userdb";
 
     private static final String USER = "root";
-    private static final String PASSWORD = "admin*1root";
+    private static final String PASSWORD = "root";
 
     public static Connection getConnection()
             throws SQLException {

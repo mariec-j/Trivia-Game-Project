@@ -1,10 +1,12 @@
-package QuizGame_Project;
+package QuizGame_Project_Final;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
 import java.net.Socket;
+
+import java.util.List;
 
 public class GameClient {
 
@@ -38,6 +40,32 @@ public class GameClient {
                 null,
                 score
         );
+    }
+
+    public static List<User> getLeaderboard()
+            throws IOException, ClassNotFoundException {
+
+        try (Socket socket =
+                     new Socket(SERVER, SERVER_PORT);
+             ObjectOutputStream outputStream =
+                     new ObjectOutputStream(
+                             socket.getOutputStream()
+                     )) {
+
+            outputStream.flush();
+
+            try (ObjectInputStream inputStream =
+                         new ObjectInputStream(
+                                 socket.getInputStream()
+                         )) {
+
+                outputStream.writeObject("LEADERBOARD");
+                outputStream.writeObject("");
+                outputStream.flush();
+
+                return (List<User>) inputStream.readObject();
+            }
+        }
     }
 
     private static User sendRequest(
