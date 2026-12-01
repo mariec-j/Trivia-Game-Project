@@ -905,18 +905,15 @@ public class CardLayoutFrame extends JFrame {
     }
 
     private void updateResultColor() {
-        double percentage =
-                (double) score / questionPair.size();
+        float gradMulti = (float)score / (float)questionPair.size();
 
-        int red =
-                (int) (255 * (1 - percentage));
+        int r = gradMulti < 0.5?
+                255 : (int)(310 - (110*gradMulti));
 
-        int green =
-                (int) (255 * percentage);
+        int g = gradMulti < 0.5?
+                (int)(200 + (110*gradMulti)) : 255;
 
-        resultPanel.setBackground(
-                new Color(red, green, 200)
-        );
+        resultPanel.setBackground(new Color(r, g,200));
     }
 
     private void saveScoreToServer() {
