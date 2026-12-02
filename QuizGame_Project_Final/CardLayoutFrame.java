@@ -859,6 +859,13 @@ public class CardLayoutFrame extends JFrame {
                                 + "<br>" + message[2]
                                 + "</center></html>"
                 );
+                if(message[1].equals("Correct!")) {
+                    AudioPlayer.playSoundEffect(
+                            VICTORY_SOUND_FILE
+                    );
+                } else AudioPlayer.playSoundEffect(
+                        DAMAGE_SOUND_FILE
+                );
                 break;
 
             case "END":
@@ -992,7 +999,6 @@ public class CardLayoutFrame extends JFrame {
     }
 
     private void showResults(String[] message) {
-        // The server has already ended the match, so no LEAVE is needed.
         inMatch = false;
         audioPlayer.stopBackgroundMusic();
 
