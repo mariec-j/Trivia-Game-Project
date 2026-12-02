@@ -91,12 +91,18 @@ public class CardLayoutFrame extends JFrame {
     private AudioPlayer audioPlayer =
             new AudioPlayer();
 
-    // Audio files must be placed in this folder.
+    // Audio files must be in AUDIO folder... or else.....
     private final String GAME_MUSIC_FILE =
             "src/QuizGame_Project_Final/AUDIO/game_music.wav";
 
     private final String BUTTON_SOUND_FILE =
             "src/QuizGame_Project_Final/AUDIO/button.wav";
+
+    private final String DAMAGE_SOUND_FILE =
+            "src/QuizGame_Project_Final/AUDIO/damage.wav";
+
+    private final String VICTORY_SOUND_FILE =
+            "src/QuizGame_Project_Final/AUDIO/victory.wav";
 
     // Declaring String for Text Files
     private final String QUESTION_FOLDER =
@@ -853,6 +859,13 @@ public class CardLayoutFrame extends JFrame {
                                 + "<br>" + message[2]
                                 + "</center></html>"
                 );
+                if(message[1].equals("Correct!")) {
+                    AudioPlayer.playSoundEffect(
+                            VICTORY_SOUND_FILE
+                    );
+                } else AudioPlayer.playSoundEffect(
+                        DAMAGE_SOUND_FILE
+                );
                 break;
 
             case "END":
@@ -986,7 +999,6 @@ public class CardLayoutFrame extends JFrame {
     }
 
     private void showResults(String[] message) {
-        // The server has already ended the match, so no LEAVE is needed.
         inMatch = false;
         audioPlayer.stopBackgroundMusic();
 
